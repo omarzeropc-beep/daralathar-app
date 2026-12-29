@@ -9,6 +9,11 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+      - name: Download Arabic fonts (OFL)
+        run: |
+          base=https://raw.githubusercontent.com/google/fonts/main/ofl
+          curl -fsSL $base/amiri/Amiri-Regular.ttf -o app/src/main/assets/amiri.ttf
+          curl -fsSL $base/tajawal/Tajawal-Medium.ttf -o app/src/main/assets/tajawal.ttf
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:

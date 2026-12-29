@@ -1,6 +1,13 @@
 package com.daralathar.store;
 
 import android.app.Activity;
+import java.util.Scanner;
+import java.io.InputStream;
+import java.io.IOException;
+import android.widget.TextView;
+import android.view.inputmethod.InputMethodManager;
+import android.webkit.JavascriptInterface;
+import android.graphics.Typeface;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -46,10 +53,39 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(0xFF00532A);
         splash.postDelayed(this::hideSplash, 8000);
         setupWeb();
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void showKeyboard() {
+                web.postDelayed(() -> {
+                    web.requestFocus();
+                    ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+                        .showSoftInput(web, InputMethodManager.SHOW_IMPLICIT);
+                }, 150);
+            }
+        }, "AndroidApp");
+        font(R.id.slogan, "amiri.ttf");
+        for (int id : new int[]{R.id.founded, R.id.developer, R.id.name}) font(id, "tajawal.ttf");
 
         findViewById(R.id.retry).setOnClickListener(v -> open(failedUrl != null ? failedUrl : HOME));
 
         if (state == null || web.restoreState(state) == null) open(HOME);
+    }
+
+    private void font(int id, String file) {
+        try {
+            ((TextView) findViewById(id)).setTypeface(Typeface.createFromAsset(getAssets(), file));
+        } catch (RuntimeException e) {
+            // الخط غير موجود: يبقى خط الجهاز
+        }
+    }
+
+    private String barScript() {
+        try (InputStream in = getAssets().open("inject.js");
+             Scanner sc = new Scanner(in, "UTF-8").useDelimiter("\\A")) {
+            return sc.next();
+        } catch (IOException e) {
+            return "";
+        }
     }
 
     private void hideSplash() {
@@ -109,6 +145,7 @@ public class MainActivity extends Activity {
                 // تبقى شاشة الافتتاح ثانيتين على الأقل
                 long wait = 2000 - (SystemClock.uptimeMillis() - splashStart);
                 view.postDelayed(MainActivity.this::hideSplash, Math.max(0, wait));
+                if (url.startsWith(HOME)) view.evaluateJavascript(barScript(), null);
             }
 
             @Override
