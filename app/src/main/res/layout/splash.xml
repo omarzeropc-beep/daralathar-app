@@ -2,8 +2,8 @@
     android:orientation="vertical" android:gravity="center_horizontal" android:background="@drawable/splash_bg"
     android:layoutDirection="rtl" android:clickable="true" android:paddingBottom="36dp">
     <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="20"/>
-    <ImageView android:layout_width="236dp" android:layout_height="146dp" android:src="@drawable/logo_white" android:contentDescription="دار الآثار للنشر والتوزيع"/>
-    <ImageView android:layout_width="220dp" android:layout_height="92dp" android:layout_marginTop="14dp" android:src="@drawable/book" android:importantForAccessibility="no"/>
+    <ImageView android:id="@+id/logo" android:layout_width="236dp" android:layout_height="146dp" android:src="@drawable/logo_white" android:contentDescription="دار الآثار للنشر والتوزيع"/>
+    <ImageView android:id="@+id/book" android:layout_width="220dp" android:layout_height="92dp" android:layout_marginTop="14dp" android:src="@drawable/book" android:importantForAccessibility="no"/>
     <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="10"/>
     <View android:layout_width="170dp" android:layout_height="1dp" android:background="@drawable/gold_line" />
     <TextView android:id="@+id/slogan" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="منبعُ التراث ومأوى الكتاب" android:textSize="24dp" android:textColor="#F5F0DC" android:layout_marginTop="22dp"/>

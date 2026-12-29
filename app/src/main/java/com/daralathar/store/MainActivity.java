@@ -1,6 +1,13 @@
 package com.daralathar.store;
 
 import android.app.Activity;
+import android.widget.LinearLayout;
+import android.widget.ImageView;
+import android.view.animation.DecelerateInterpolator;
+import android.view.Gravity;
+import android.graphics.drawable.GradientDrawable;
+import android.animation.ValueAnimator;
+import android.animation.ObjectAnimator;
 import java.util.Scanner;
 import java.io.InputStream;
 import java.io.IOException;
@@ -37,6 +44,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private String failedUrl;
     private View splash;
+    private LinearLayout bar;
+    private ObjectAnimator floating;
     private long splashStart;
 
     @Override
@@ -49,11 +58,17 @@ public class MainActivity extends Activity {
         offline = findViewById(R.id.offline);
         applyInsets(findViewById(R.id.root));
         splash = findViewById(R.id.splash);
+        animateSplash();
         splashStart = SystemClock.uptimeMillis();
         getWindow().setStatusBarColor(0xFF00532A);
         splash.postDelayed(this::hideSplash, 8000);
         setupWeb();
         web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void sheetClosed() {
+                web.post(() -> highlight(current(web.getUrl())));
+            }
+
             @JavascriptInterface
             public void showKeyboard() {
                 web.postDelayed(() -> {
@@ -63,12 +78,96 @@ public class MainActivity extends Activity {
                 }, 150);
             }
         }, "AndroidApp");
+        buildBar();
         font(R.id.slogan, "amiri.ttf");
         for (int id : new int[]{R.id.founded, R.id.developer, R.id.name}) font(id, "tajawal.ttf");
 
         findViewById(R.id.retry).setOnClickListener(v -> open(failedUrl != null ? failedUrl : HOME));
 
         if (state == null || web.restoreState(state) == null) open(HOME);
+    }
+
+    private static final String[] TABS = {"home", "cats", "search", "cart", "contact"};
+    private static final String[] LABELS = {"الرئيسية", "الأقسام", "البحث", "السلة", "تواصل"};
+    private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_cats,
+        R.drawable.ic_search, R.drawable.ic_cart, R.drawable.ic_contact};
+    private static final int[] COLORS = {0xFF006B35, 0xFF0E7480, 0xFFB07C0C, 0xFF9B3B4A, 0xFF1E9E4F};
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private void buildBar() {
+        bar = findViewById(R.id.bar);
+        for (int i = 0; i < TABS.length; i++) {
+            String tab = TABS[i];
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(ICONS[i]);
+            icon.setPadding(dp(14), dp(4), dp(14), dp(4));
+            item.addView(icon, new LinearLayout.LayoutParams(dp(52), dp(32)));
+            TextView label = new TextView(this);
+            label.setText(LABELS[i]);
+            label.setTextSize(11);
+            label.setGravity(Gravity.CENTER);
+            item.addView(label);
+            item.setOnClickListener(v -> {
+                highlight(tab);
+                web.evaluateJavascript("window.daTap?(daTap('" + tab + "'),1):0", done -> {
+                    if (!"1".equals(done)) open(HOME);
+                });
+            });
+            bar.addView(item, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
+        }
+        highlight("home");
+    }
+
+    private String current(String url) {
+        if (url == null) return "";
+        if (url.equals(HOME)) return "home";
+        if (url.startsWith(HOME + "cart")) return "cart";
+        return url.startsWith(HOME + "collections") ? "cats" : "";
+    }
+
+    private void highlight(String tab) {
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            LinearLayout item = (LinearLayout) bar.getChildAt(i);
+            ImageView icon = (ImageView) item.getChildAt(0);
+            boolean on = TABS[i].equals(tab);
+            int color = on ? COLORS[i] : 0xFF4F625A;
+            icon.setColorFilter(color);
+            ((TextView) item.getChildAt(1)).setTextColor(color);
+            GradientDrawable pill = new GradientDrawable();
+            pill.setCornerRadius(dp(16));
+            pill.setColor(on ? (COLORS[i] & 0x00FFFFFF) | 0x26000000 : 0);
+            icon.setBackground(pill);
+        }
+    }
+
+    private void animateSplash() {
+        View logo = findViewById(R.id.logo), book = findViewById(R.id.book),
+            slogan = findViewById(R.id.slogan);
+        logo.setAlpha(0f);
+        logo.setScaleX(0.8f);
+        logo.setScaleY(0.8f);
+        logo.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(900)
+            .setInterpolator(new DecelerateInterpolator());
+        book.setAlpha(0f);
+        book.setTranslationY(dp(30));
+        book.animate().alpha(1f).translationY(0).setStartDelay(400).setDuration(700)
+            .withEndAction(() -> {
+                ObjectAnimator a = ObjectAnimator.ofFloat(book, View.TRANSLATION_Y, 0, -dp(7));
+                a.setDuration(900);
+                a.setRepeatCount(ValueAnimator.INFINITE);
+                a.setRepeatMode(ValueAnimator.REVERSE);
+                a.start();
+                floating = a;
+            });
+        slogan.setAlpha(0f);
+        slogan.setTranslationY(dp(14));
+        slogan.animate().alpha(1f).translationY(0).setStartDelay(900).setDuration(700);
     }
 
     private void font(int id, String file) {
@@ -94,6 +193,7 @@ public class MainActivity extends Activity {
         splash = null;
         s.animate().alpha(0f).setDuration(350).withEndAction(() -> {
             s.setVisibility(View.GONE);
+            if (floating != null) floating.cancel();
             getWindow().setStatusBarColor(getColor(R.color.brand));
         });
     }
@@ -108,6 +208,10 @@ public class MainActivity extends Activity {
                 v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
                     in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
             }
+            boolean typing = Build.VERSION.SDK_INT >= 30
+                ? in.isVisible(WindowInsets.Type.ime())
+                : in.getSystemWindowInsetBottom() > dp(200);
+            if (bar != null) bar.setVisibility(typing ? View.GONE : View.VISIBLE);
             return in;
         });
     }
@@ -135,6 +239,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, Bitmap icon) {
+                highlight(current(url));
                 offline.setVisibility(View.GONE);
                 progress.setVisibility(View.VISIBLE);
             }
@@ -143,9 +248,14 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progress.setVisibility(View.GONE);
                 // تبقى شاشة الافتتاح ثانيتين على الأقل
-                long wait = 2000 - (SystemClock.uptimeMillis() - splashStart);
+                long wait = 2800 - (SystemClock.uptimeMillis() - splashStart);
                 view.postDelayed(MainActivity.this::hideSplash, Math.max(0, wait));
                 if (url.startsWith(HOME)) view.evaluateJavascript(barScript(), null);
+            }
+
+            @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean reload) {
+                highlight(current(url));
             }
 
             @Override

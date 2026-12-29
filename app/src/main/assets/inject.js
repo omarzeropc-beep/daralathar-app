@@ -1,6 +1,6 @@
 (function () {
-  if (window.__daBar) return;
-  window.__daBar = true;
+  if (window.__daApp) return;
+  window.__daApp = true;
 
   var ICONS = {
     home: '<path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/>',
@@ -15,36 +15,17 @@
   function svg(n) {
     return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + ICONS[n] + '</svg>';
   }
-  var TABS = [['home', 'الرئيسية', '#006B35'], ['cats', 'الأقسام', '#0E7480'], ['search', 'البحث', '#B07C0C'], ['cart', 'السلة', '#9B3B4A'], ['contact', 'تواصل', '#1E9E4F']];
-
   var css = document.createElement('style');
   css.textContent =
-    '#da-bar{position:fixed;left:10px;right:10px;bottom:10px;height:68px;display:flex;direction:rtl;z-index:2147483647;pointer-events:auto;border-radius:34px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border:1px solid rgba(0,107,53,.14);box-shadow:0 8px 24px rgba(0,0,0,.16)}' +
-    '#da-bar button{flex:1;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#4f625a;font:600 11px/1.4 inherit;font-family:inherit}' +
-    '#da-bar i{display:flex;justify-content:center;align-items:center;width:52px;height:32px;border-radius:16px}' +
-    '#da-bar button.on{color:var(--c)}#da-bar button.on i{background:color-mix(in srgb,var(--c) 15%,transparent)}' +
-    'html.da-typing #da-bar{display:none}body{padding-bottom:88px!important}' +
     '#da-sheet{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.35);display:none;align-items:flex-end;direction:rtl;pointer-events:auto}' +
     '#da-sheet.open{display:flex}' +
-    '#da-sheet>div{width:100%;max-height:90%;overflow:auto;background:#F7F3E8;border-radius:24px 24px 0 0;padding:12px 18px 96px;text-align:center}' +
+    '#da-sheet>div{width:100%;max-height:90%;overflow:auto;background:#F7F3E8;border-radius:24px 24px 0 0;padding:12px 18px 20px;text-align:center}' +
     '#da-sheet h3{color:#075233;font-size:21px;margin:14px 0 4px}#da-sheet p{color:#5d6b65;font-size:13px;margin:0 0 14px}' +
     '#da-sheet a{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #ece5d3;border-radius:18px;padding:12px;margin-bottom:10px;text-align:right;text-decoration:none;color:#1c2b25}' +
     '#da-sheet a i{flex:none;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center}' +
     '#da-sheet a span{flex:1;font-size:15px;font-weight:600}#da-sheet a small{display:block;font-weight:400;font-size:12px;color:#5d6b65}' +
     '#da-sheet a b{color:#5d6b65;font-size:22px}';
   document.head.appendChild(css);
-
-  var bar = document.createElement('nav');
-  bar.id = 'da-bar';
-  TABS.forEach(function (t) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.tab = t[0];
-    b.style.setProperty('--c', t[2]);
-    b.innerHTML = '<i>' + svg(t[0]) + '</i>' + t[1];
-    b.onclick = function () { tap(t[0]); };
-    bar.appendChild(b);
-  });
 
   function row(href, icon, color, bg, title, sub) {
     return '<a href="' + href + '"><i style="color:' + color + ';background:' + bg + '">' + svg(icon) + '</i><span>' + title + '<small>' + sub + '</small></span><b>‹</b></a>';
@@ -60,9 +41,9 @@
     row(fb, 'fb', '#1877F2', '#E8F0FE', 'صفحتنا على فيسبوك', 'تابع أحدث الإصدارات والعروض') +
     row('mailto:daralathareg@gmail.com', 'mail', '#9A7426', '#F8EFD6', 'البريد الإلكتروني', 'daralathareg@gmail.com') +
     '<p>شارع البيطار - خلف الجامع الأزهر الشريف، القاهرة<br>مواعيد العمل: يوميًا 10 صباحًا - 7 مساءً (الجمعة إجازة)</p></div>';
-  sheet.onclick = function (e) { if (e.target === sheet) { sheet.classList.remove('open'); mark(current()); } };
+  sheet.onclick = function (e) { if (e.target === sheet) { sheet.classList.remove('open'); if (window.AndroidApp) window.AndroidApp.sheetClosed(); } };
 
-  function mine(e) { return bar.contains(e) || sheet.contains(e); }
+  function mine(e) { return sheet.contains(e); }
   function visible(e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }
   function byText(text) {
     return Array.prototype.find.call(document.querySelectorAll('button,a,[role=button],div,span,p,h1,h2,h3,h4'), function (e) {
@@ -93,33 +74,57 @@
     if (window.AndroidApp) window.AndroidApp.showKeyboard();
     return true;
   }
-  function current() {
-    return location.pathname === '/' ? 'home' : location.pathname.indexOf('/cart') === 0 ? 'cart' : location.pathname.indexOf('/collections') === 0 ? 'cats' : '';
+  // زر السلة في أعلى الموقع: أيقونة فوق خانة البحث
+  function clickCart() {
+    window.scrollTo(0, 0);
+    var input = searchInput();
+    if (!input) return false;
+    var limit = input.getBoundingClientRect().top + 4;
+    var icon = Array.prototype.find.call(document.querySelectorAll('svg'), function (e) {
+      var r = e.getBoundingClientRect();
+      return !mine(e) && r.width > 10 && r.width < 60 && r.top >= 0 && r.bottom <= limit && visible(e);
+    });
+    if (icon) icon.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    return !!icon;
   }
-  function mark(tab) {
-    Array.prototype.forEach.call(bar.children, function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
+  // إن لم يوجد العنصر في هذه الصفحة: نذهب للرئيسية ثم ننفذ الأمر
+  function later(tab) {
+    sessionStorage.setItem('daPending', tab);
+    location.href = '/';
   }
-  function tap(tab) {
+  window.daTap = function (tab) {
     if (tab === 'contact') {
       var open = !sheet.classList.contains('open');
       closePanels();
       sheet.classList.toggle('open', open);
-      mark(open ? tab : current());
       return;
     }
+    if (tab === 'cats' && byText('تصفح الأقسام')) { sheet.classList.remove('open'); return; }
     closePanels();
-    mark(tab);
     if (tab === 'home') {
-      location.href = '/';
+      var h = byText('الرئيسية');
+      if (location.pathname === '/') window.scrollTo({ top: 0, behavior: 'smooth' });
+      else if (h) h.click(); else location.href = '/';
     } else if (tab === 'cats') {
       var c = byText('الأقسام');
-      if (c) c.click(); else location.href = '/collections';
+      if (c) c.click(); else later(tab);
     } else if (tab === 'search') {
-      if (!focusSearch()) { sessionStorage.setItem('daSearch', '1'); location.href = '/'; }
-    } else {
-      var icon = document.querySelector('header a[href$="/cart"]');
-      if (icon) icon.click(); else location.href = '/cart';
+      if (!focusSearch()) later(tab);
+    } else if (!clickCart()) {
+      later(tab);
     }
+  };
+
+  // يخفي شريط الموقع السفلي حتى لا يظهر شريطان
+  function hideSiteBar() {
+    Array.prototype.forEach.call(document.querySelectorAll('body div, body nav, body ul, body footer'), function (e) {
+      var t = e.textContent || '';
+      if (t.length > 80 || t.indexOf('المزيد') < 0 || t.indexOf('سلة التسوق') < 0) return;
+      for (var p = e; p && p !== document.body; p = p.parentElement) {
+        var pos = getComputedStyle(p).position;
+        if (pos === 'fixed' || pos === 'sticky') { p.style.setProperty('display', 'none', 'important'); return; }
+      }
+    });
   }
 
   // يخفي زر "راسلنا" العائم
@@ -132,22 +137,20 @@
     });
   }
 
-  var timer, path;
+  var queued;
   function refresh() {
-    // خارج body حتى يبقى فوق قائمة الأقسام
-    if (!bar.isConnected) document.documentElement.appendChild(bar);
+    queued = false;
     if (!sheet.isConnected) document.documentElement.appendChild(sheet);
+    hideSiteBar();
     hideChat();
-    if (location.pathname !== path) { path = location.pathname; sheet.classList.remove('open'); mark(current()); }
-    if (sessionStorage.getItem('daSearch') && focusSearch()) sessionStorage.removeItem('daSearch');
+    var tab = sessionStorage.getItem('daPending');
+    if (tab && searchInput()) {
+      sessionStorage.removeItem('daPending');
+      setTimeout(function () { window.daTap(tab); }, 300);
+    }
   }
-  new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(refresh, 250); })
+  // مرة واحدة كحد أقصى كل 400 ملي ثانية حتى لا يتقطع التمرير
+  new MutationObserver(function () { if (!queued) { queued = true; setTimeout(refresh, 400); } })
     .observe(document.body, { childList: true, subtree: true });
-  function typing() {
-    var a = document.activeElement;
-    document.documentElement.classList.toggle('da-typing', !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
-  }
-  document.addEventListener('focusin', typing);
-  document.addEventListener('focusout', function () { setTimeout(typing, 100); });
   refresh();
 })();
