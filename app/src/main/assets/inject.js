@@ -41,7 +41,7 @@
     row(fb, 'fb', '#1877F2', '#E8F0FE', 'صفحتنا على فيسبوك', 'تابع أحدث الإصدارات والعروض') +
     row('mailto:daralathareg@gmail.com', 'mail', '#9A7426', '#F8EFD6', 'البريد الإلكتروني', 'daralathareg@gmail.com') +
     '<p>شارع البيطار - خلف الجامع الأزهر الشريف، القاهرة<br>مواعيد العمل: يوميًا 10 صباحًا - 7 مساءً (الجمعة إجازة)</p></div>';
-  sheet.onclick = function (e) { if (e.target === sheet) { sheet.classList.remove('open'); if (window.AndroidApp) window.AndroidApp.sheetClosed(); } };
+  sheet.onclick = function (e) { if (e.target === sheet) { sheet.classList.remove('open'); closed(); } };
 
   function mine(e) { return sheet.contains(e); }
   function visible(e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }
@@ -75,17 +75,57 @@
     return true;
   }
   // زر السلة في أعلى الموقع: أيقونة فوق خانة البحث
-  function clickCart() {
-    window.scrollTo(0, 0);
+  function cartIcon() {
     var input = searchInput();
-    if (!input) return false;
+    if (!input) return null;
     var limit = input.getBoundingClientRect().top + 4;
-    var icon = Array.prototype.find.call(document.querySelectorAll('svg'), function (e) {
+    return Array.prototype.find.call(document.querySelectorAll('svg'), function (e) {
       var r = e.getBoundingClientRect();
       return !mine(e) && r.width > 10 && r.width < 60 && r.top >= 0 && r.bottom <= limit && visible(e);
+    }) || null;
+  }
+  function clickCart() {
+    window.scrollTo(0, 0);
+    var icon = cartIcon();
+    if (!icon) return false;
+    sessionStorage.setItem('daBeforeCart', location.pathname);
+    icon.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    return true;
+  }
+  // الرقم الأحمر بجوار أيقونة السلة
+  function reportCart() {
+    var icon = cartIcon();
+    if (!icon || !window.AndroidApp) return;
+    var r = icon.getBoundingClientRect(), n = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('span,div,p,small,b,sup'), function (e) {
+      var t = e.textContent.trim();
+      if (e.children.length || !/^\d{1,3}$/.test(t)) return;
+      var b = e.getBoundingClientRect();
+      if (b.width && Math.abs(b.left + b.width / 2 - (r.left + r.width / 2)) < 45 &&
+          Math.abs(b.top + b.height / 2 - (r.top + r.height / 2)) < 45) n = parseInt(t, 10);
     });
-    if (icon) icon.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    return !!icon;
+    window.AndroidApp.cartCount(n);
+  }
+  // نافذة أو قائمة جانبية مفتوحة فوق الصفحة
+  function overlay() {
+    return Array.prototype.find.call(document.querySelectorAll('[role=dialog], body div, body aside'), function (e) {
+      if (mine(e) || !visible(e)) return false;
+      var r = e.getBoundingClientRect();
+      if (r.right <= 0 || r.left >= innerWidth || r.height < innerHeight * 0.6 || r.width < innerWidth * 0.5) return false;
+      return e.getAttribute('role') === 'dialog' || getComputedStyle(e).position === 'fixed';
+    });
+  }
+  function closeOverlay(o) {
+    var x = Array.prototype.find.call(o.querySelectorAll('button,[role=button]'), function (b) {
+      var t = b.textContent.trim(), label = b.getAttribute('aria-label') || '';
+      return visible(b) && (/^[×✕]$/.test(t) || /close|إغلاق/i.test(t + label) ||
+        (!t && b.querySelector('svg') && b.getBoundingClientRect().top < o.getBoundingClientRect().top + 80));
+    });
+    if (x) x.click();
+    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  }
+  function closed() {
+    if (window.AndroidApp) window.AndroidApp.sheetClosed();
   }
   // إن لم يوجد العنصر في هذه الصفحة: نذهب للرئيسية ثم ننفذ الأمر
   function later(tab) {
@@ -97,9 +137,24 @@
       var open = !sheet.classList.contains('open');
       closePanels();
       sheet.classList.toggle('open', open);
+      if (!open) closed();
       return;
     }
-    if (tab === 'cats' && byText('تصفح الأقسام')) { sheet.classList.remove('open'); return; }
+    if (tab === 'cats' && byText('تصفح الأقسام')) {
+      closePanels();
+      closed();
+      return;
+    }
+    if (tab === 'cart') {
+      sheet.classList.remove('open');
+      var o = overlay(), before = sessionStorage.getItem('daBeforeCart');
+      if (o && !byText('تصفح الأقسام')) { closeOverlay(o); closed(); return; }
+      if (before !== null && before !== location.pathname) {
+        sessionStorage.removeItem('daBeforeCart');
+        history.back();
+        return;
+      }
+    }
     closePanels();
     if (tab === 'home') {
       var h = byText('الرئيسية');
@@ -143,6 +198,7 @@
     if (!sheet.isConnected) document.documentElement.appendChild(sheet);
     hideSiteBar();
     hideChat();
+    reportCart();
     var tab = sessionStorage.getItem('daPending');
     if (tab && searchInput()) {
       sessionStorage.removeItem('daPending');
@@ -151,6 +207,6 @@
   }
   // مرة واحدة كحد أقصى كل 400 ملي ثانية حتى لا يتقطع التمرير
   new MutationObserver(function () { if (!queued) { queued = true; setTimeout(refresh, 400); } })
-    .observe(document.body, { childList: true, subtree: true });
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
   refresh();
 })();

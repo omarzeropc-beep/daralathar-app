@@ -1,6 +1,8 @@
 package com.daralathar.store;
 
 import android.app.Activity;
+import android.widget.FrameLayout;
+import android.util.TypedValue;
 import android.widget.LinearLayout;
 import android.widget.ImageView;
 import android.view.animation.DecelerateInterpolator;
@@ -65,6 +67,14 @@ public class MainActivity extends Activity {
         setupWeb();
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
+            public void cartCount(int n) {
+                web.post(() -> {
+                    badge.setText(n > 99 ? "99+" : String.valueOf(n));
+                    badge.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+                });
+            }
+
+            @JavascriptInterface
             public void sheetClosed() {
                 web.post(() -> highlight(current(web.getUrl())));
             }
@@ -91,6 +101,11 @@ public class MainActivity extends Activity {
     private static final String[] LABELS = {"الرئيسية", "الأقسام", "البحث", "السلة", "تواصل"};
     private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_cats,
         R.drawable.ic_search, R.drawable.ic_cart, R.drawable.ic_contact};
+    private static final int[] ICONS_ON = {R.drawable.ic_home_on, R.drawable.ic_cats_on,
+        R.drawable.ic_search_on, R.drawable.ic_cart_on, R.drawable.ic_contact_on};
+    private final ImageView[] icons = new ImageView[5];
+    private final TextView[] labels = new TextView[5];
+    private TextView badge;
     private static final int[] COLORS = {0xFF006B35, 0xFF0E7480, 0xFFB07C0C, 0xFF9B3B4A, 0xFF1E9E4F};
 
     private int dp(int v) {
@@ -104,15 +119,40 @@ public class MainActivity extends Activity {
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
+            FrameLayout holder = new FrameLayout(this);
             ImageView icon = new ImageView(this);
-            icon.setImageResource(ICONS[i]);
-            icon.setPadding(dp(14), dp(4), dp(14), dp(4));
-            item.addView(icon, new LinearLayout.LayoutParams(dp(52), dp(32)));
+            icon.setPadding(dp(16), dp(4), dp(16), dp(4));
+            holder.addView(icon, new FrameLayout.LayoutParams(dp(58), dp(32), Gravity.CENTER));
+            if (tab.equals("cart")) {
+                badge = new TextView(this);
+                badge.setTextSize(10);
+                badge.setTextColor(0xFFFFFFFF);
+                badge.setTypeface(Typeface.DEFAULT_BOLD);
+                badge.setGravity(Gravity.CENTER);
+                badge.setMinWidth(dp(17));
+                badge.setPadding(dp(4), 0, dp(4), 0);
+                GradientDrawable red = new GradientDrawable();
+                red.setColor(0xFFD93A2B);
+                red.setCornerRadius(dp(9));
+                red.setStroke(dp(1), 0xFFFFFFFF);
+                badge.setBackground(red);
+                badge.setVisibility(View.GONE);
+                FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, dp(17), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                at.leftMargin = dp(26);
+                holder.addView(badge, at);
+            }
+            item.addView(holder, new LinearLayout.LayoutParams(dp(68), dp(34)));
             TextView label = new TextView(this);
             label.setText(LABELS[i]);
-            label.setTextSize(11);
+            label.setTextSize(11.5f);
             label.setGravity(Gravity.CENTER);
             item.addView(label);
+            icons[i] = icon;
+            labels[i] = label;
+            TypedValue ripple = new TypedValue();
+            getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
+            item.setBackgroundResource(ripple.resourceId);
             item.setOnClickListener(v -> {
                 highlight(tab);
                 web.evaluateJavascript("window.daTap?(daTap('" + tab + "'),1):0", done -> {
@@ -132,16 +172,17 @@ public class MainActivity extends Activity {
     }
 
     private void highlight(String tab) {
-        for (int i = 0; i < bar.getChildCount(); i++) {
-            LinearLayout item = (LinearLayout) bar.getChildAt(i);
-            ImageView icon = (ImageView) item.getChildAt(0);
+        for (int i = 0; i < TABS.length; i++) {
             boolean on = TABS[i].equals(tab);
-            int color = on ? COLORS[i] : 0xFF4F625A;
-            icon.setColorFilter(color);
-            ((TextView) item.getChildAt(1)).setTextColor(color);
+            ImageView icon = icons[i];
+            icon.setImageResource(on ? ICONS_ON[i] : ICONS[i]);
+            if (on) icon.clearColorFilter();
+            else icon.setColorFilter(0xFF5B6B64);
+            labels[i].setTextColor(on ? COLORS[i] : 0xFF5B6B64);
+            labels[i].setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             GradientDrawable pill = new GradientDrawable();
             pill.setCornerRadius(dp(16));
-            pill.setColor(on ? (COLORS[i] & 0x00FFFFFF) | 0x26000000 : 0);
+            pill.setColor(on ? (COLORS[i] & 0x00FFFFFF) | 0x1F000000 : 0);
             icon.setBackground(pill);
         }
     }
