@@ -11,9 +11,9 @@
         <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent" android:layout_height="3dp" android:progressTint="@color/brand"/>
     </FrameLayout>
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E3E9E5"/>
+    <View android:layout_width="match_parent" android:layout_height="2dp" android:background="#E0AE58"/>
     <LinearLayout android:id="@+id/bar" android:layout_width="match_parent" android:layout_height="68dp"
-        android:orientation="horizontal" android:background="#FFFFFF"/>
+        android:orientation="horizontal" android:background="@color/brand"/>
 </LinearLayout>
 <include layout="@layout/splash"/>
 </FrameLayout>

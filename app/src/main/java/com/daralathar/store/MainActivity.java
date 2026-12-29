@@ -106,7 +106,8 @@ public class MainActivity extends Activity {
     private final ImageView[] icons = new ImageView[5];
     private final TextView[] labels = new TextView[5];
     private TextView badge;
-    private static final int[] COLORS = {0xFF006B35, 0xFF0E7480, 0xFFB07C0C, 0xFF9B3B4A, 0xFF1E9E4F};
+    private static final int GOLD = 0xFFE0AE58;
+    private static final int CREAM = 0xD9F7F3E8;
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
@@ -134,7 +135,7 @@ public class MainActivity extends Activity {
                 GradientDrawable red = new GradientDrawable();
                 red.setColor(0xFFD93A2B);
                 red.setCornerRadius(dp(9));
-                red.setStroke(dp(1), 0xFFFFFFFF);
+                red.setStroke(dp(1), 0xFFF7F3E8);
                 badge.setBackground(red);
                 badge.setVisibility(View.GONE);
                 FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(
@@ -177,12 +178,12 @@ public class MainActivity extends Activity {
             ImageView icon = icons[i];
             icon.setImageResource(on ? ICONS_ON[i] : ICONS[i]);
             if (on) icon.clearColorFilter();
-            else icon.setColorFilter(0xFF5B6B64);
-            labels[i].setTextColor(on ? COLORS[i] : 0xFF5B6B64);
+            else icon.setColorFilter(CREAM);
+            labels[i].setTextColor(on ? GOLD : CREAM);
             labels[i].setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             GradientDrawable pill = new GradientDrawable();
             pill.setCornerRadius(dp(16));
-            pill.setColor(on ? (COLORS[i] & 0x00FFFFFF) | 0x1F000000 : 0);
+            pill.setColor(on ? GOLD : 0);
             icon.setBackground(pill);
         }
     }

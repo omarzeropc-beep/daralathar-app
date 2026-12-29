@@ -55,16 +55,6 @@
       return (e.type === 'search' || (e.placeholder || '').indexOf('ابحث') > -1) && visible(e);
     });
   }
-  function closePanels() {
-    sheet.classList.remove('open');
-    var title = byText('تصفح الأقسام');
-    for (var p = title, i = 0; p && i < 4; p = p.parentElement, i++) {
-      var x = Array.prototype.find.call(p.querySelectorAll('button'), function (b) {
-        return /^[×✕]?$/.test(b.textContent.trim()) || /close|إغلاق/i.test(b.getAttribute('aria-label') || '');
-      });
-      if (x) { x.click(); return; }
-    }
-  }
   function focusSearch() {
     var input = searchInput();
     if (!input) return false;
@@ -88,7 +78,6 @@
     window.scrollTo(0, 0);
     var icon = cartIcon();
     if (!icon) return false;
-    sessionStorage.setItem('daBeforeCart', location.pathname);
     icon.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     return true;
   }
@@ -106,23 +95,44 @@
     });
     window.AndroidApp.cartCount(n);
   }
-  // نافذة أو قائمة جانبية مفتوحة فوق الصفحة
-  function overlay() {
-    return Array.prototype.find.call(document.querySelectorAll('[role=dialog], body div, body aside'), function (e) {
-      if (mine(e) || !visible(e)) return false;
-      var r = e.getBoundingClientRect();
-      if (r.right <= 0 || r.left >= innerWidth || r.height < innerHeight * 0.6 || r.width < innerWidth * 0.5) return false;
-      return e.getAttribute('role') === 'dialog' || getComputedStyle(e).position === 'fixed';
-    });
+  // القائمتان الجانبيتان في الموقع، ونعرف كلًا منهما بعنوانها
+  var PANELS = { cats: 'تصفح الأقسام', cart: 'سلة التسوق' };
+  function onScreen(e) {
+    var r = e.getBoundingClientRect();
+    if (!r.width || !r.height || r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight) return false;
+    if (getComputedStyle(e).visibility === 'hidden') return false;
+    for (var p = e; p; p = p.parentElement) if (parseFloat(getComputedStyle(p).opacity) < 0.1) return false;
+    return true;
   }
-  function closeOverlay(o) {
-    var x = Array.prototype.find.call(o.querySelectorAll('button,[role=button]'), function (b) {
-      var t = b.textContent.trim(), label = b.getAttribute('aria-label') || '';
-      return visible(b) && (/^[×✕]$/.test(t) || /close|إغلاق/i.test(t + label) ||
-        (!t && b.querySelector('svg') && b.getBoundingClientRect().top < o.getBoundingClientRect().top + 80));
+  function panelTitle(name) {
+    var all = Array.prototype.filter.call(document.querySelectorAll('h1,h2,h3,h4,p,span,div,button'), function (e) {
+      return !mine(e) && (e.textContent || '').trim() === PANELS[name] && onScreen(e);
     });
-    if (x) x.click();
-    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return all[all.length - 1] || null;
+  }
+  // زر × يكون في نفس سطر العنوان من جهة اليسار
+  function closePanel(name) {
+    var title = panelTitle(name);
+    if (!title) return false;
+    var t = title.getBoundingClientRect(), y = t.top + t.height / 2;
+    for (var box = title.parentElement, i = 0; box && i < 6; box = box.parentElement, i++) {
+      var found = Array.prototype.filter.call(box.querySelectorAll('button,[role=button],svg'), function (e) {
+        var r = e.getBoundingClientRect();
+        return r.width > 0 && r.width < 80 && Math.abs(r.top + r.height / 2 - y) < 40 &&
+          r.left + r.width / 2 < t.left && !e.contains(title);
+      }).sort(function (a, b) { return b.getBoundingClientRect().left - a.getBoundingClientRect().left; });
+      if (found.length) {
+        found[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        return true;
+      }
+    }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return true;
+  }
+  function closePanels() {
+    sheet.classList.remove('open');
+    closePanel('cats');
+    closePanel('cart');
   }
   function closed() {
     if (window.AndroidApp) window.AndroidApp.sheetClosed();
@@ -140,20 +150,12 @@
       if (!open) closed();
       return;
     }
-    if (tab === 'cats' && byText('تصفح الأقسام')) {
-      closePanels();
+    // ضغطة ثانية على القسم المفتوح تغلقه
+    if (PANELS[tab] && panelTitle(tab)) {
+      sheet.classList.remove('open');
+      closePanel(tab);
       closed();
       return;
-    }
-    if (tab === 'cart') {
-      sheet.classList.remove('open');
-      var o = overlay(), before = sessionStorage.getItem('daBeforeCart');
-      if (o && !byText('تصفح الأقسام')) { closeOverlay(o); closed(); return; }
-      if (before !== null && before !== location.pathname) {
-        sessionStorage.removeItem('daBeforeCart');
-        history.back();
-        return;
-      }
     }
     closePanels();
     if (tab === 'home') {
@@ -192,13 +194,17 @@
     });
   }
 
-  var queued;
+  var queued, wasOpen = false;
   function refresh() {
     queued = false;
     if (!sheet.isConnected) document.documentElement.appendChild(sheet);
     hideSiteBar();
     hideChat();
     reportCart();
+    // لو أُغلقت القائمة من زر × نلغي تمييز القسم في الشريط
+    var isOpen = !!(panelTitle('cats') || panelTitle('cart'));
+    if (wasOpen && !isOpen) closed();
+    wasOpen = isOpen;
     var tab = sessionStorage.getItem('daPending');
     if (tab && searchInput()) {
       sessionStorage.removeItem('daPending');
@@ -207,6 +213,6 @@
   }
   // مرة واحدة كحد أقصى كل 400 ملي ثانية حتى لا يتقطع التمرير
   new MutationObserver(function () { if (!queued) { queued = true; setTimeout(refresh, 400); } })
-    .observe(document.body, { childList: true, subtree: true, characterData: true });
+    .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style'] });
   refresh();
 })();
