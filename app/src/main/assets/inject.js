@@ -104,29 +104,55 @@
     for (var p = e; p; p = p.parentElement) if (parseFloat(getComputedStyle(p).opacity) < 0.1) return false;
     return true;
   }
-  function panelTitle(name) {
-    var all = Array.prototype.filter.call(document.querySelectorAll('h1,h2,h3,h4,p,span,div,button'), function (e) {
-      return !mine(e) && (e.textContent || '').trim() === PANELS[name] && onScreen(e);
+  function findText(text) {
+    var all = Array.prototype.filter.call(document.querySelectorAll('h1,h2,h3,h4,h5,p,span,div,button,a'), function (e) {
+      return !mine(e) && (e.textContent || '').replace(/\s+/g, ' ').trim() === text && onScreen(e);
     });
     return all[all.length - 1] || null;
   }
-  // زر × يكون في نفس سطر العنوان من جهة اليسار
+  function panelTitle(name) {
+    // تبويب "دور النشر" لا يوجد إلا داخل قائمة الأقسام
+    return findText(PANELS[name]) || (name === 'cats' ? findText('دور النشر') : null);
+  }
+  // لمسة حقيقية من التطبيق، كأنها إصبع المستخدم
+  function press(x, y) {
+    if (window.AndroidApp && window.AndroidApp.tap) return window.AndroidApp.tap(x, y);
+    var e = document.elementFromPoint(x, y);
+    if (e) e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  }
+  function drawer(title) {
+    for (var p = title.parentElement; p && p !== document.body; p = p.parentElement) {
+      var r = p.getBoundingClientRect();
+      if (r.height >= innerHeight * 0.7 && r.width >= innerWidth * 0.6) return p;
+    }
+    return null;
+  }
+  // مكان زر × : في سطر العنوان من جهة اليسار
+  function closePoint(title) {
+    var t = title.getBoundingClientRect(), y = t.top + t.height / 2, box = drawer(title);
+    var found = Array.prototype.filter.call((box || document.body).querySelectorAll('*'), function (e) {
+      var r = e.getBoundingClientRect();
+      if (!r.width || r.width >= 80 || r.height >= 80 || r.right > t.left || Math.abs(r.top + r.height / 2 - y) >= 35) return false;
+      return /^(BUTTON|svg)$/.test(e.tagName) || /^[×✕✖xX]$/.test(e.textContent.trim()) || getComputedStyle(e).cursor === 'pointer';
+    }).sort(function (a, b) { return b.getBoundingClientRect().left - a.getBoundingClientRect().left; });
+    if (found.length) {
+      var r = found[0].getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    }
+    var d = box ? box.getBoundingClientRect() : { left: 0, right: innerWidth };
+    return [d.left + Math.max(d.right - t.right, 12) + 20, y];
+  }
   function closePanel(name) {
     var title = panelTitle(name);
     if (!title) return false;
-    var t = title.getBoundingClientRect(), y = t.top + t.height / 2;
-    for (var box = title.parentElement, i = 0; box && i < 6; box = box.parentElement, i++) {
-      var found = Array.prototype.filter.call(box.querySelectorAll('button,[role=button],svg'), function (e) {
-        var r = e.getBoundingClientRect();
-        return r.width > 0 && r.width < 80 && Math.abs(r.top + r.height / 2 - y) < 40 &&
-          r.left + r.width / 2 < t.left && !e.contains(title);
-      }).sort(function (a, b) { return b.getBoundingClientRect().left - a.getBoundingClientRect().left; });
-      if (found.length) {
-        found[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-        return true;
-      }
-    }
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    var box = drawer(title), r = box && box.getBoundingClientRect(), p = closePoint(title);
+    press(p[0], p[1]);
+    // احتياطي: إن بقيت مفتوحة نلمس الخلفية خارج القائمة
+    setTimeout(function () {
+      if (!r || !panelTitle(name)) return;
+      var x = r.left > 24 ? r.left / 2 : (r.right < innerWidth - 24 ? (r.right + innerWidth) / 2 : null);
+      if (x !== null) press(x, innerHeight / 2);
+    }, 450);
     return true;
   }
   function closePanels() {
@@ -157,7 +183,12 @@
       closed();
       return;
     }
+    var busy = panelTitle('cats') || panelTitle('cart');
     closePanels();
+    if (busy && tab !== 'home') {
+      setTimeout(function () { window.daTap(tab); }, 800);
+      return;
+    }
     if (tab === 'home') {
       var h = byText('الرئيسية');
       if (location.pathname === '/') window.scrollTo({ top: 0, behavior: 'smooth' });

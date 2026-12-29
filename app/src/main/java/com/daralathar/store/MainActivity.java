@@ -1,6 +1,7 @@
 package com.daralathar.store;
 
 import android.app.Activity;
+import android.view.MotionEvent;
 import android.widget.FrameLayout;
 import android.util.TypedValue;
 import android.widget.LinearLayout;
@@ -71,6 +72,24 @@ public class MainActivity extends Activity {
                 web.post(() -> {
                     badge.setText(n > 99 ? "99+" : String.valueOf(n));
                     badge.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+                });
+            }
+
+            @JavascriptInterface
+            public void tap(float x, float y) {
+                web.post(() -> {
+                    String url = web.getUrl();
+                    if (url == null || !url.startsWith(HOME)) return;
+                    float scale = getResources().getDisplayMetrics().density;
+                    long now = SystemClock.uptimeMillis();
+                    MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x * scale, y * scale, 0);
+                    MotionEvent up = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x * scale, y * scale, 0);
+                    web.dispatchTouchEvent(down);
+                    web.postDelayed(() -> {
+                        web.dispatchTouchEvent(up);
+                        down.recycle();
+                        up.recycle();
+                    }, 60);
                 });
             }
 
@@ -242,18 +261,30 @@ public class MainActivity extends Activity {
 
     private void applyInsets(View root) {
         root.setOnApplyWindowInsetsListener((v, in) -> {
+            int left, top, right, bottom;
+            boolean typing;
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets i = in.getInsets(
                     WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
-                v.setPadding(i.left, i.top, i.right, i.bottom);
+                left = i.left;
+                top = i.top;
+                right = i.right;
+                bottom = i.bottom;
+                typing = in.isVisible(WindowInsets.Type.ime());
             } else {
-                v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
-                    in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+                left = in.getSystemWindowInsetLeft();
+                top = in.getSystemWindowInsetTop();
+                right = in.getSystemWindowInsetRight();
+                bottom = in.getSystemWindowInsetBottom();
+                typing = bottom > dp(200);
             }
-            boolean typing = Build.VERSION.SDK_INT >= 30
-                ? in.isVisible(WindowInsets.Type.ime())
-                : in.getSystemWindowInsetBottom() > dp(200);
-            if (bar != null) bar.setVisibility(typing ? View.GONE : View.VISIBLE);
+            // المساحة السفلية تأخذ لون الشريط نفسه
+            v.setPadding(left, top, right, typing ? bottom : 0);
+            View nav = findViewById(R.id.bar);
+            nav.setVisibility(typing ? View.GONE : View.VISIBLE);
+            nav.setPadding(0, 0, 0, typing ? 0 : bottom);
+            nav.getLayoutParams().height = dp(68) + (typing ? 0 : bottom);
+            nav.requestLayout();
             return in;
         });
     }

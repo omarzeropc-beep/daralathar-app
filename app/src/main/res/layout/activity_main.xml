@@ -13,7 +13,7 @@
     </FrameLayout>
     <View android:layout_width="match_parent" android:layout_height="2dp" android:background="#E0AE58"/>
     <LinearLayout android:id="@+id/bar" android:layout_width="match_parent" android:layout_height="68dp"
-        android:orientation="horizontal" android:background="@color/brand"/>
+        android:orientation="horizontal" android:background="@color/royal"/>
 </LinearLayout>
 <include layout="@layout/splash"/>
 </FrameLayout>
