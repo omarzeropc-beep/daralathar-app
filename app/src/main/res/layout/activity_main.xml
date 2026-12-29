@@ -11,9 +11,6 @@
         <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent" android:layout_height="3dp" android:progressTint="@color/brand"/>
     </FrameLayout>
-    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#FFFFFF" android:paddingHorizontal="12dp" android:paddingVertical="8dp">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="60dp" android:background="@drawable/bar" android:elevation="6dp"><include android:id="@+id/navHome" layout="@layout/nav_item" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/><include android:id="@+id/navCats" layout="@layout/nav_item" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/><include android:id="@+id/navCart" layout="@layout/nav_item" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/><include android:id="@+id/navMore" layout="@layout/nav_item" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/></LinearLayout>
-    </FrameLayout>
 </LinearLayout>
 <include layout="@layout/splash"/>
 </FrameLayout>
