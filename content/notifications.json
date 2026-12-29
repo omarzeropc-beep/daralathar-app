@@ -1,11 +1,4 @@
 {
-  "announcements": [
-    {
-      "id": "test-1",
-      "title": "تجربة إشعارات دار الآثار",
-      "body": "لو وصلك هذا الإشعار فالإشعارات تعمل. اضغط لفتح قسم العروض.",
-      "url": "https://www.daralathar.com/collections/Discount"
-    }
-  ],
+  "announcements": [],
   "quotes": []
 }
