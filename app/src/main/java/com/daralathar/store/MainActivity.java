@@ -113,7 +113,16 @@ public class MainActivity extends Activity {
 
         findViewById(R.id.retry).setOnClickListener(v -> open(failedUrl != null ? failedUrl : HOME));
 
-        if (state == null || web.restoreState(state) == null) open(HOME);
+        String link = link(getIntent());
+        if (link != null) open(link);
+        else if (state == null || web.restoreState(state) == null) open(HOME);
+
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+        }
+        Notify.schedule(this);
+        new Thread(() -> Notify.refresh(getApplicationContext())).start();
     }
 
     private static final String[] TABS = {"home", "cats", "search", "cart", "contact"};
@@ -257,6 +266,19 @@ public class MainActivity extends Activity {
             if (floating != null) floating.cancel();
             getWindow().setStatusBarColor(getColor(R.color.brand));
         });
+    }
+
+    // رابط الإشعار: نفتحه فقط إن كان من موقع الدار
+    private String link(Intent intent) {
+        String url = intent.getStringExtra("url");
+        return url != null && url.startsWith(HOME) ? url : null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String url = link(intent);
+        if (url != null) open(url);
     }
 
     private void applyInsets(View root) {
