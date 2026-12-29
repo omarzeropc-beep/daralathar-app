@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/splash" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center_horizontal" android:background="@drawable/splash_bg"
+    android:layoutDirection="rtl" android:clickable="true" android:paddingBottom="36dp">
+    <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="27"/>
+    <ImageView android:layout_width="236dp" android:layout_height="146dp" android:src="@drawable/logo_white" android:contentDescription="دار الآثار للنشر والتوزيع"/>
+    <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="10"/>
+    <View android:layout_width="170dp" android:layout_height="1dp" android:background="@drawable/gold_line" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="منبعُ التراث ومأوى الكتاب" android:textSize="19dp" android:textColor="#F5F0DC" android:layout_marginTop="22dp"/>
+    <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="24"/>
+    <ProgressBar android:layout_width="36dp" android:layout_height="36dp" android:indeterminateTint="#C9A94B"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="تأسست عام 2001 م · 1421 هـ" android:textSize="14dp" android:textColor="#CFE3D6" android:layout_marginTop="28dp"/>
+    <View android:layout_width="120dp" android:layout_height="1dp" android:background="@drawable/gold_line" android:layout_marginTop="20dp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="تطوير التطبيق والمتجر الالكتروني" android:textSize="13dp" android:textColor="#CFE3D6" android:layout_marginTop="18dp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Omar Hussein" android:textSize="15dp" android:textColor="#E3CE85" android:layout_marginTop="6dp" android:letterSpacing="0.06"/>
+</LinearLayout>

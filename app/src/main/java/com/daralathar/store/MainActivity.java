@@ -7,6 +7,7 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.CookieManager;
@@ -47,6 +48,8 @@ public class MainActivity extends Activity {
     private View offline;
     private ValueCallback<Uri[]> fileCallback;
     private String failedUrl;
+    private View splash;
+    private long splashStart;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -57,6 +60,10 @@ public class MainActivity extends Activity {
         progress = findViewById(R.id.progress);
         offline = findViewById(R.id.offline);
         applyInsets(findViewById(R.id.root));
+        splash = findViewById(R.id.splash);
+        splashStart = SystemClock.uptimeMillis();
+        getWindow().setStatusBarColor(0xFF00532A);
+        splash.postDelayed(this::hideSplash, 8000);
         setupWeb();
 
         bind(R.id.navHome, R.drawable.ic_home, "الرئيسية", v -> open(HOME));
@@ -66,6 +73,16 @@ public class MainActivity extends Activity {
         findViewById(R.id.retry).setOnClickListener(v -> open(failedUrl != null ? failedUrl : HOME));
 
         if (state == null || web.restoreState(state) == null) open(HOME);
+    }
+
+    private void hideSplash() {
+        if (splash == null) return;
+        View s = splash;
+        splash = null;
+        s.animate().alpha(0f).setDuration(350).withEndAction(() -> {
+            s.setVisibility(View.GONE);
+            getWindow().setStatusBarColor(getColor(R.color.brand));
+        });
     }
 
     private void applyInsets(View root) {
@@ -114,6 +131,9 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progress.setVisibility(View.GONE);
                 highlight(url);
+                // تبقى شاشة الافتتاح ثانيتين على الأقل
+                long wait = 2000 - (SystemClock.uptimeMillis() - splashStart);
+                view.postDelayed(MainActivity.this::hideSplash, Math.max(0, wait));
                 if (url.startsWith(HOME)) view.evaluateJavascript(HIDE_SITE_BAR, null);
             }
 
