@@ -27,13 +27,19 @@ final class Notify {
     private static final String FEED =
         "https://raw.githubusercontent.com/omarzeropc-beep/daralathar-app/main/content/notifications.json";
     private static final int JOB = 1;
-    private static final int HOUR = 8;
+    private static final int HOUR = 10;
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("notify", Context.MODE_PRIVATE);
     }
 
     static void schedule(Context c) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            // القناة التي تظهر فيها إشعارات Firebase
+            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE))
+                .createNotificationChannel(new NotificationChannel(
+                    "offers", "العروض والإصدارات الجديدة", NotificationManager.IMPORTANCE_DEFAULT));
+        }
         JobScheduler jobs = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (jobs.getPendingJob(JOB) == null) {
             jobs.schedule(new JobInfo.Builder(JOB, new ComponentName(c, FeedJob.class))
@@ -101,7 +107,7 @@ final class Notify {
         }
     }
 
-    private static void show(Context c, String channel, String channelName, int id,
+    static void show(Context c, String channel, String channelName, int id,
                              String title, String text, String url) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder b;
