@@ -37,7 +37,8 @@ jobs:
           fi
           export KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
           echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
-          gradle assembleRelease bundleRelease
+          gradle assembleRelease
+          gradle bundleRelease -Pplay
           cp app/build/outputs/apk/release/app-release.apk daralathar.apk
           cp app/build/outputs/bundle/release/app-release.aab daralathar.aab
           gh release create "v$GITHUB_RUN_NUMBER" daralathar.apk daralathar.aab --title "دار الآثار $GITHUB_RUN_NUMBER" --notes "" --latest

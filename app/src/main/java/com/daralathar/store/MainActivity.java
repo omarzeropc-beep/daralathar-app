@@ -103,6 +103,16 @@ public class MainActivity extends Activity {
             }
 
             @JavascriptInterface
+            public boolean canUpdate() {
+                return Updater.enabled(MainActivity.this);
+            }
+
+            @JavascriptInterface
+            public void update() {
+                web.post(() -> Updater.check(MainActivity.this, true));
+            }
+
+            @JavascriptInterface
             public void sheetClosed() {
                 web.post(() -> highlight(current(web.getUrl())));
             }
@@ -193,8 +203,7 @@ public class MainActivity extends Activity {
             item.setBackgroundResource(ripple.resourceId);
             item.setOnClickListener(v -> {
                 highlight(tab);
-                if (tab.equals("search")) startVoice();
-                else tapSite(tab);
+                tapSite(tab);
             });
             bar.addView(item, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
         }
@@ -217,7 +226,7 @@ public class MainActivity extends Activity {
             startActivityForResult(i, VOICE);
         } catch (Exception e) {
             toast("البحث الصوتي غير متاح على هذا الهاتف");
-            tapSite("search");
+            tapSite("type");
         }
     }
 
@@ -232,14 +241,16 @@ public class MainActivity extends Activity {
         for (int i = 0; i < TABS.length; i++) {
             boolean on = TABS[i].equals(tab);
             ImageView icon = icons[i];
-            icon.setImageResource(on ? ICONS_ON[i] : ICONS[i]);
-            if (on) icon.clearColorFilter();
+            boolean gold = on || i == 2;
+            icon.setImageResource(gold ? ICONS_ON[i] : ICONS[i]);
+            if (gold) icon.clearColorFilter();
             else icon.setColorFilter(CREAM);
             labels[i].setTextColor(on ? GOLD : CREAM);
             labels[i].setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             GradientDrawable pill = new GradientDrawable();
             pill.setCornerRadius(dp(16));
-            pill.setColor(on ? GOLD : 0);
+            pill.setColor(gold ? GOLD : 0);
+            if (i == 2) icon.setPadding(dp(10), dp(3), dp(10), dp(3));
             icon.setBackground(pill);
         }
     }
@@ -293,6 +304,7 @@ public class MainActivity extends Activity {
             s.setVisibility(View.GONE);
             if (floating != null) floating.cancel();
             getWindow().setStatusBarColor(getColor(R.color.brand));
+            Updater.check(this, false);
         });
     }
 
@@ -438,7 +450,7 @@ public class MainActivity extends Activity {
                 ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
             // ننتظر عودة الصفحة ثم نكتب الكلام، أو نفتح الكتابة عند الإلغاء
             web.postDelayed(() -> {
-                if (said == null || said.isEmpty()) tapSite("search");
+                if (said == null || said.isEmpty()) tapSite("type");
                 else web.evaluateJavascript(
                     "window.daQuery&&daQuery(" + JSONObject.quote(said.get(0)) + ")", null);
             }, 300);

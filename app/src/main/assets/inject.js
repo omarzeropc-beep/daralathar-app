@@ -41,9 +41,38 @@
     row(fb, 'fb', '#1877F2', '#E8F0FE', 'صفحتنا على فيسبوك', 'تابع أحدث الإصدارات والعروض') +
     row('mailto:daralathareg@gmail.com', 'mail', '#9A7426', '#F8EFD6', 'البريد الإلكتروني', 'daralathareg@gmail.com') +
     '<p>شارع البيطار - خلف الجامع الأزهر الشريف، القاهرة<br>مواعيد العمل: يوميًا 10 صباحًا - 7 مساءً (الجمعة إجازة)</p></div>';
+  if (window.AndroidApp && window.AndroidApp.canUpdate && window.AndroidApp.canUpdate()) {
+    var up = document.createElement('button');
+    up.type = 'button';
+    up.textContent = '⟳ تحديث التطبيق';
+    up.style.cssText = 'width:100%;border:0;border-radius:18px;padding:14px;margin-bottom:12px;background:#0A4A33;color:#F7F3E8;font:600 15px inherit';
+    up.onclick = function () { window.AndroidApp.update(); };
+    var h = sheet.querySelector('h3');
+    h.parentNode.insertBefore(up, h);
+  }
+
+  // اختيار طريقة البحث
+  var find = document.createElement('div');
+  find.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.35);display:none;align-items:flex-end;direction:rtl;pointer-events:auto';
+  find.innerHTML = '<div style="width:100%;background:#F7F3E8;border-radius:24px 24px 0 0;padding:16px;display:flex;gap:12px"></div>';
+  [['voice', '🎤', 'بحث بالصوت', 'قل اسم الكتاب', '#0A4A33', '#F7F3E8'], ['type', '⌨️', 'بحث بالكتابة', 'اكتب اسم الكتاب', '#fff', '#0A4A33']].forEach(function (o) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'da-' + o[0];
+    b.style.cssText = 'flex:1;border:2px solid #E0AE58;border-radius:20px;padding:18px 8px;font-family:inherit;background:' + o[4] + ';color:' + o[5];
+    b.innerHTML = '<div style="font-size:32px">' + o[1] + '</div><div style="font-size:16px;font-weight:700">' + o[2] + '</div><div style="font-size:12px;opacity:.75">' + o[3] + '</div>';
+    b.onclick = function () {
+      find.style.display = 'none';
+      closed();
+      if (o[0] === 'voice') window.AndroidApp.voice(); else window.daTap('type');
+    };
+    find.firstChild.appendChild(b);
+  });
+  find.onclick = function (e) { if (e.target === find) { find.style.display = 'none'; closed(); } };
+
   sheet.onclick = function (e) { if (e.target === sheet) { sheet.classList.remove('open'); closed(); } };
 
-  function mine(e) { return sheet.contains(e); }
+  function mine(e) { return sheet.contains(e) || find.contains(e); }
   function visible(e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }
   function byText(text) {
     return Array.prototype.find.call(document.querySelectorAll('button,a,[role=button],div,span,p,h1,h2,h3,h4'), function (e) {
@@ -169,6 +198,15 @@
     location.href = '/';
   }
   window.daTap = function (tab) {
+    if (tab === 'search') {
+      var show = find.style.display === 'none';
+      closePanels();
+      if (!find.isConnected) document.documentElement.appendChild(find);
+      find.style.display = show ? 'flex' : 'none';
+      if (!show) closed();
+      return;
+    }
+    find.style.display = 'none';
     if (tab === 'contact') {
       var open = !sheet.classList.contains('open');
       closePanels();
@@ -196,7 +234,7 @@
     } else if (tab === 'cats') {
       var c = byText('الأقسام');
       if (c) c.click(); else later(tab);
-    } else if (tab === 'search') {
+    } else if (tab === 'type') {
       if (!focusSearch()) later(tab);
     } else if (!clickCart()) {
       later(tab);
