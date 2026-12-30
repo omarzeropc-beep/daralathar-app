@@ -1,6 +1,9 @@
 package com.daralathar.store;
 
 import android.app.Activity;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import android.speech.RecognizerIntent;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
 import android.util.TypedValue;
@@ -40,6 +43,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private static final String HOME = "https://www.daralathar.com/";
     private static final int PICK_FILE = 1;
+    private static final int VOICE = 3;
 
     private WebView web;
     private ProgressBar progress;
@@ -91,6 +95,11 @@ public class MainActivity extends Activity {
                         up.recycle();
                     }, 60);
                 });
+            }
+
+            @JavascriptInterface
+            public void voice() {
+                web.post(() -> startVoice());
             }
 
             @JavascriptInterface
@@ -184,13 +193,32 @@ public class MainActivity extends Activity {
             item.setBackgroundResource(ripple.resourceId);
             item.setOnClickListener(v -> {
                 highlight(tab);
-                web.evaluateJavascript("window.daTap?(daTap('" + tab + "'),1):0", done -> {
-                    if (!"1".equals(done)) open(HOME);
-                });
+                if (tab.equals("search")) startVoice();
+                else tapSite(tab);
             });
             bar.addView(item, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
         }
         highlight("home");
+    }
+
+    private void tapSite(String tab) {
+        web.evaluateJavascript("window.daTap?(daTap('" + tab + "'),1):0", done -> {
+            if (!"1".equals(done)) open(HOME);
+        });
+    }
+
+    // البحث بالصوت: خدمة التعرف على الكلام في الهاتف
+    private void startVoice() {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "قل اسم الكتاب أو المؤلف");
+        try {
+            startActivityForResult(i, VOICE);
+        } catch (Exception e) {
+            toast("البحث الصوتي غير متاح على هذا الهاتف");
+            tapSite("search");
+        }
     }
 
     private String current(String url) {
@@ -405,6 +433,17 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
+        if (request == VOICE) {
+            ArrayList<String> said = result == RESULT_OK && data != null
+                ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
+            // ننتظر عودة الصفحة ثم نكتب الكلام، أو نفتح الكتابة عند الإلغاء
+            web.postDelayed(() -> {
+                if (said == null || said.isEmpty()) tapSite("search");
+                else web.evaluateJavascript(
+                    "window.daQuery&&daQuery(" + JSONObject.quote(said.get(0)) + ")", null);
+            }, 300);
+            return;
+        }
         if (request == PICK_FILE && fileCallback != null) {
             fileCallback.onReceiveValue(
                 WebChromeClient.FileChooserParams.parseResult(result, data));

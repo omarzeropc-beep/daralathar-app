@@ -225,6 +225,53 @@
     });
   }
 
+  // البحث بالصوت
+  window.daQuery = function (text) {
+    closePanels();
+    var input = searchInput();
+    if (!input) {
+      sessionStorage.setItem('daQuery', text);
+      location.href = '/';
+      return;
+    }
+    window.scrollTo(0, 0);
+    // الطريقة التي تجعل الموقع (React) يلتقط القيمة
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+    setTimeout(function () {
+      var form = input.form, button = null;
+      for (var p = input.parentElement, i = 0; p && i < 3 && !button; p = p.parentElement, i++) {
+        button = Array.prototype.find.call(p.querySelectorAll('button'), function (b) {
+          return !b.classList.contains('da-mic') && b.querySelector('svg') && visible(b);
+        });
+      }
+      if (button) button.click();
+      else if (form && form.requestSubmit) form.requestSubmit();
+      else ['keydown', 'keypress', 'keyup'].forEach(function (type) {
+        input.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+      });
+    }, 350);
+  };
+  function addMic() {
+    var input = searchInput();
+    if (!input || !window.AndroidApp || !window.AndroidApp.voice) return;
+    var box = input.parentElement, mic = box.querySelector('.da-mic');
+    if (!mic) {
+      mic = document.createElement('button');
+      mic.type = 'button';
+      mic.className = 'da-mic';
+      mic.setAttribute('aria-label', 'البحث بالصوت');
+      mic.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg>';
+      mic.style.cssText = 'position:absolute;width:36px;height:36px;padding:0;border:0;background:none;color:#006B35;display:flex;align-items:center;justify-content:center;z-index:5';
+      mic.onclick = function (e) { e.preventDefault(); e.stopPropagation(); window.AndroidApp.voice(); };
+      if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+      input.style.paddingLeft = '44px';
+      box.appendChild(mic);
+    }
+    mic.style.left = (input.offsetLeft + 4) + 'px';
+    mic.style.top = (input.offsetTop + input.offsetHeight / 2 - 18) + 'px';
+  }
   var queued, wasOpen = false;
   function refresh() {
     queued = false;
@@ -232,6 +279,12 @@
     hideSiteBar();
     hideChat();
     reportCart();
+    addMic();
+    var query = sessionStorage.getItem('daQuery');
+    if (query && searchInput()) {
+      sessionStorage.removeItem('daQuery');
+      setTimeout(function () { window.daQuery(query); }, 500);
+    }
     // لو أُغلقت القائمة من زر × نلغي تمييز القسم في الشريط
     var isOpen = !!(panelTitle('cats') || panelTitle('cart'));
     if (wasOpen && !isOpen) closed();
