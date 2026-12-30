@@ -22,12 +22,13 @@ import java.util.HashSet;
 import java.util.Scanner;
 import java.util.Set;
 
-/** إشعارات العروض والكتب الجديدة واقتباس الصباح، من ملف content/notifications.json */
+/** إشعارات العروض والكتب الجديدة والأذكار وترشيح الكتاب، من ملف content/notifications.json */
 final class Notify {
     private static final String FEED =
         "https://raw.githubusercontent.com/omarzeropc-beep/daralathar-app/main/content/notifications.json";
     private static final int JOB = 1;
-    private static final int HOUR = 10;
+    // المواعيد: أذكار الصباح، ترشيح كتاب، أذكار المساء
+    private static final int[][] TIMES = {{9, 0}, {13, 0}, {16, 30}};
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("notify", Context.MODE_PRIVATE);
@@ -48,15 +49,41 @@ final class Notify {
                 .setPersisted(true)
                 .build());
         }
-        Calendar next = Calendar.getInstance();
-        next.set(Calendar.HOUR_OF_DAY, HOUR);
-        next.set(Calendar.MINUTE, 0);
-        next.set(Calendar.SECOND, 0);
-        if (next.getTimeInMillis() <= System.currentTimeMillis()) next.add(Calendar.DAY_OF_MONTH, 1);
-        PendingIntent quote = PendingIntent.getBroadcast(c, 0, new Intent(c, AlarmReceiver.class),
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE))
-            .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), quote);
+        for (int slot = 0; slot < TIMES.length; slot++) {
+            Calendar next = Calendar.getInstance();
+            next.set(Calendar.HOUR_OF_DAY, TIMES[slot][0]);
+            next.set(Calendar.MINUTE, TIMES[slot][1]);
+            next.set(Calendar.SECOND, 0);
+            // إن تأخر المنبه أقل من ساعة ولم يظهر بعد لا نؤجله للغد
+            boolean done = prefs(c).getLong("shown" + slot, -1) == today();
+            if (done || System.currentTimeMillis() > next.getTimeInMillis() + 60 * 60 * 1000L) {
+                next.add(Calendar.DAY_OF_MONTH, 1);
+            }
+            PendingIntent alarm = PendingIntent.getBroadcast(c, slot,
+                new Intent(c, AlarmReceiver.class).putExtra("slot", slot),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE))
+                .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), alarm);
+        }
+    }
+
+    private static long today() {
+        long now = System.currentTimeMillis();
+        return (now + java.util.TimeZone.getDefault().getOffset(now)) / 86400000L;
+    }
+
+    static void onAlarm(Context c, int slot) {
+        if (prefs(c).getLong("shown" + slot, -1) == today()) return;
+        prefs(c).edit().putLong("shown" + slot, today()).apply();
+        if (slot == 0) {
+            show(c, "adhkar", "أذكار الصباح والمساء", 2, "🌤️ أذكار الصباح",
+                "لا تنسَ أذكار الصباح ﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾", "");
+        } else if (slot == 2) {
+            show(c, "adhkar", "أذكار الصباح والمساء", 3, "🌙 أذكار المساء",
+                "لا تنسَ أذكار المساء، وحصّن نفسك قبل أن ينقضي نهارك", "");
+        } else {
+            showBook(c);
+        }
     }
 
     /** يُستدعى من خيط خلفي */
@@ -93,17 +120,15 @@ final class Notify {
         }
     }
 
-    static void showQuote(Context c) {
+    private static void showBook(Context c) {
         try {
-            JSONArray quotes = new JSONArray(prefs(c).getString("quotes", "[]"));
-            if (quotes.length() == 0) return;
-            long day = (System.currentTimeMillis()
-                + java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis())) / 86400000L;
-            JSONObject q = quotes.getJSONObject((int) (day % quotes.length()));
-            show(c, "quotes", "اقتباس الصباح", 1, "📖 " + q.optString("book", "من إصدارات دار الآثار"),
-                q.getString("text"), q.optString("url"));
+            JSONArray books = new JSONArray(prefs(c).getString("quotes", "[]"));
+            if (books.length() == 0) return;
+            JSONObject b = books.getJSONObject((int) (today() % books.length()));
+            show(c, "quotes", "ترشيح كتاب", 1, "📚 نرشح لكم: " + b.optString("book"),
+                b.optString("text"), b.optString("url"));
         } catch (Exception e) {
-            // اقتباس غير صالح: نتجاهله
+            // عنصر غير صالح: نتجاهله
         }
     }
 
