@@ -36,4 +36,5 @@ android {
 
 dependencies {
     implementation "com.google.firebase:firebase-messaging:24.1.0"
+    implementation "com.google.firebase:firebase-analytics:22.1.2"
 }
