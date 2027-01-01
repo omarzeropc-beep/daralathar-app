@@ -27,8 +27,9 @@ final class Notify {
     private static final String FEED =
         "https://raw.githubusercontent.com/omarzeropc-beep/daralathar-app/main/content/notifications.json";
     private static final int JOB = 1;
-    // المواعيد: أذكار الصباح، ترشيح كتاب، أذكار المساء
-    private static final int[][] TIMES = {{9, 0}, {13, 0}, {16, 30}};
+    // المواعيد: أذكار الصباح، ترشيح كتاب، أذكار المساء، ثم إشعارا الجمعة
+    private static final int[][] TIMES = {{9, 0}, {13, 0}, {16, 30}, {11, 0}, {15, 0}};
+    private static final int FRIDAY_PRAYER = 3, FRIDAY_DUA = 4;
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("notify", Context.MODE_PRIVATE);
@@ -59,6 +60,9 @@ final class Notify {
             if (done || System.currentTimeMillis() > next.getTimeInMillis() + 60 * 60 * 1000L) {
                 next.add(Calendar.DAY_OF_MONTH, 1);
             }
+            while (slot >= FRIDAY_PRAYER && next.get(Calendar.DAY_OF_WEEK) != Calendar.FRIDAY) {
+                next.add(Calendar.DAY_OF_MONTH, 1);
+            }
             PendingIntent alarm = PendingIntent.getBroadcast(c, slot,
                 new Intent(c, AlarmReceiver.class).putExtra("slot", slot),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -72,6 +76,10 @@ final class Notify {
         return (now + java.util.TimeZone.getDefault().getOffset(now)) / 86400000L;
     }
 
+    private static boolean isFriday() {
+        return Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY;
+    }
+
     static void onAlarm(Context c, int slot) {
         if (prefs(c).getLong("shown" + slot, -1) == today()) return;
         prefs(c).edit().putLong("shown" + slot, today()).apply();
@@ -81,6 +89,12 @@ final class Notify {
         } else if (slot == 2) {
             show(c, "adhkar", "أذكار الصباح والمساء", 3, "🌙 أذكار المساء",
                 "لا تنسَ أذكار المساء، وحصّن نفسك قبل أن ينقضي نهارك", "");
+        } else if (slot == FRIDAY_PRAYER) {
+            if (isFriday()) show(c, "friday", "تذكير الجمعة", 4, "🕌 فضل صلاة الجمعة",
+                "قال ﷺ: «الصلوات الخمس، والجمعة إلى الجمعة، ورمضان إلى رمضان، مكفرات ما بينهن إذا اجتنب الكبائر» رواه مسلم. فبكِّر إليها.", "");
+        } else if (slot == FRIDAY_DUA) {
+            if (isFriday()) show(c, "friday", "تذكير الجمعة", 5, "🤲 ساعة الإجابة يوم الجمعة",
+                "قال ﷺ: «فيه ساعة لا يوافقها عبد مسلم وهو قائم يصلي يسأل الله تعالى شيئًا إلا أعطاه إياه» متفق عليه. فأكثر من الدعاء، وتحرَّها آخر ساعة بعد العصر.", "");
         } else {
             showBook(c);
         }
