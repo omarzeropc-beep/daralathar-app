@@ -162,15 +162,29 @@ public class MainActivity extends Activity {
 
     private void buildBar() {
         bar = findViewById(R.id.bar);
+        bar.setBackground(new BarBackground(getResources().getDisplayMetrics().density,
+            getColor(R.color.royal), GOLD));
+        Typeface face = Typeface.createFromAsset(getAssets(), "tajawal.ttf");
         for (int i = 0; i < TABS.length; i++) {
             String tab = TABS[i];
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.CENTER);
+            item.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            item.setPadding(0, 0, 0, dp(7));
+            boolean search = tab.equals("search");
             FrameLayout holder = new FrameLayout(this);
             ImageView icon = new ImageView(this);
-            icon.setPadding(dp(16), dp(4), dp(16), dp(4));
-            holder.addView(icon, new FrameLayout.LayoutParams(dp(58), dp(32), Gravity.CENTER));
+            int size = search ? 52 : 34;
+            int inner = dp(search ? 11 : 3);
+            icon.setPadding(inner, inner, inner, inner);
+            if (search) {
+                GradientDrawable coin = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFFF5D590, 0xFFC8913A});
+                coin.setShape(GradientDrawable.OVAL);
+                icon.setBackground(coin);
+                icon.setElevation(dp(4));
+            }
+            holder.addView(icon, new FrameLayout.LayoutParams(dp(size), dp(size), Gravity.CENTER));
             if (tab.equals("cart")) {
                 badge = new TextView(this);
                 badge.setTextSize(10);
@@ -190,14 +204,17 @@ public class MainActivity extends Activity {
                 at.leftMargin = dp(26);
                 holder.addView(badge, at);
             }
-            item.addView(holder, new LinearLayout.LayoutParams(dp(68), dp(34)));
+            item.addView(holder, new LinearLayout.LayoutParams(dp(68), dp(size)));
             TextView label = new TextView(this);
             label.setText(LABELS[i]);
             label.setTextSize(11.5f);
             label.setGravity(Gravity.CENTER);
+            label.setIncludeFontPadding(false);
+            label.setPadding(0, dp(3), 0, 0);
             item.addView(label);
             icons[i] = icon;
             labels[i] = label;
+            label.setTypeface(face);
             TypedValue ripple = new TypedValue();
             getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
             item.setBackgroundResource(ripple.resourceId);
@@ -241,17 +258,9 @@ public class MainActivity extends Activity {
         for (int i = 0; i < TABS.length; i++) {
             boolean on = TABS[i].equals(tab);
             ImageView icon = icons[i];
-            boolean gold = on || i == 2;
-            icon.setImageResource(gold ? ICONS_ON[i] : ICONS[i]);
-            if (gold) icon.clearColorFilter();
-            else icon.setColorFilter(CREAM);
+            icon.setImageResource(on && i != 2 ? ICONS_ON[i] : ICONS[i]);
+            icon.setColorFilter(i == 2 ? 0xFF06331F : on ? GOLD : CREAM);
             labels[i].setTextColor(on ? GOLD : CREAM);
-            labels[i].setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            GradientDrawable pill = new GradientDrawable();
-            pill.setCornerRadius(dp(16));
-            pill.setColor(gold ? GOLD : 0);
-            if (i == 2) icon.setPadding(dp(10), dp(3), dp(10), dp(3));
-            icon.setBackground(pill);
         }
     }
 
@@ -345,7 +354,7 @@ public class MainActivity extends Activity {
             View nav = findViewById(R.id.bar);
             nav.setVisibility(typing ? View.GONE : View.VISIBLE);
             nav.setPadding(0, 0, 0, typing ? 0 : bottom);
-            nav.getLayoutParams().height = dp(68) + (typing ? 0 : bottom);
+            nav.getLayoutParams().height = dp(84) + (typing ? 0 : bottom);
             nav.requestLayout();
             return in;
         });

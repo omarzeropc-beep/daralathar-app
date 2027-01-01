@@ -53,21 +53,37 @@
 
   // اختيار طريقة البحث
   var find = document.createElement('div');
-  find.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.35);display:none;align-items:flex-end;direction:rtl;pointer-events:auto';
-  find.innerHTML = '<div style="width:100%;background:#F7F3E8;border-radius:24px 24px 0 0;padding:16px;display:flex;gap:12px"></div>';
-  [['voice', '🎤', 'بحث بالصوت', 'قل اسم الكتاب', '#0A4A33', '#F7F3E8'], ['type', '⌨️', 'بحث بالكتابة', 'اكتب اسم الكتاب', '#fff', '#0A4A33']].forEach(function (o) {
+  find.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(3,32,21,.55);display:none;align-items:flex-end;direction:rtl;pointer-events:auto';
+  find.innerHTML = '<style>@keyframes daUp{from{transform:translateY(40px);opacity:0}}@keyframes daRing{from{transform:scale(1);opacity:.7}to{transform:scale(1.55);opacity:0}}</style>' +
+    '<div style="width:100%;background:linear-gradient(#0F5A3F,#06331F);border-top:2px solid #E0AE58;border-radius:30px 30px 0 0;padding:12px 20px 26px;text-align:center;color:#F7F3E8;animation:daUp .28s ease-out">' +
+    '<div style="width:44px;height:4px;border-radius:2px;background:rgba(224,174,88,.6);margin:0 auto 16px"></div>' +
+    '<div style="font-size:19px;font-weight:700">ابحث في دار الآثار</div>' +
+    '<div style="font-size:13px;color:#E9DFC4;margin-top:4px">عن كتاب أو مؤلف أو دار نشر</div></div>';
+  var card = find.lastChild;
+  function svg(d, size) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+  }
+  function option(cls, css, html, run) {
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'da-' + o[0];
-    b.style.cssText = 'flex:1;border:2px solid #E0AE58;border-radius:20px;padding:18px 8px;font-family:inherit;background:' + o[4] + ';color:' + o[5];
-    b.innerHTML = '<div style="font-size:32px">' + o[1] + '</div><div style="font-size:16px;font-weight:700">' + o[2] + '</div><div style="font-size:12px;opacity:.75">' + o[3] + '</div>';
-    b.onclick = function () {
-      find.style.display = 'none';
-      closed();
-      if (o[0] === 'voice') window.AndroidApp.voice(); else window.daTap('type');
-    };
-    find.firstChild.appendChild(b);
-  });
+    b.className = cls;
+    b.style.cssText = 'font-family:inherit;cursor:pointer;' + css;
+    b.innerHTML = html;
+    b.onclick = function () { find.style.display = 'none'; closed(); run(); };
+    card.appendChild(b);
+  }
+  option('da-voice', 'display:block;margin:26px auto 22px;background:none;border:0;color:#F7F3E8;padding:0',
+    '<span style="position:relative;display:block;width:96px;height:96px;margin:0 auto">' +
+    '<span style="position:absolute;inset:0;border-radius:50%;border:2px solid #E0AE58;animation:daRing 1.6s ease-out infinite"></span>' +
+    '<span style="position:relative;display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:50%;background:linear-gradient(140deg,#F5D590,#C8913A);color:#06331F;box-shadow:0 10px 24px rgba(0,0,0,.35)">' +
+    svg('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.500 21h7', 44) + '</span></span>' +
+    '<span style="display:block;font-size:17px;font-weight:700;margin-top:14px">بحث بالصوت</span>' +
+    '<span style="display:block;font-size:12.5px;color:#E9DFC4;margin-top:2px">اضغط وقل اسم الكتاب</span>',
+    function () { window.AndroidApp.voice(); });
+  option('da-type', 'display:flex;align-items:center;gap:12px;width:100%;background:#F7F3E8;color:#0A4A33;border:1.5px solid #E0AE58;border-radius:18px;padding:15px 18px;text-align:right',
+    svg('M3 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M15.500 16L21 21', 24) +
+    '<span style="flex:1;font-size:15px;font-weight:700">بحث بالكتابة</span><span style="font-size:12px;color:#8a7650">اكتب هنا…</span>',
+    function () { window.daTap('type'); });
   find.onclick = function (e) { if (e.target === find) { find.style.display = 'none'; closed(); } };
 
   sheet.onclick = function (e) { if (e.target === sheet) { sheet.classList.remove('open'); closed(); } };
