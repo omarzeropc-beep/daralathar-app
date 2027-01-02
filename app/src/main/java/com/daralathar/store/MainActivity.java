@@ -12,7 +12,6 @@ import android.widget.ImageView;
 import android.view.animation.DecelerateInterpolator;
 import android.view.Gravity;
 import android.graphics.drawable.GradientDrawable;
-import android.animation.ValueAnimator;
 import android.animation.ObjectAnimator;
 import java.util.Scanner;
 import java.io.InputStream;
@@ -52,7 +51,6 @@ public class MainActivity extends Activity {
     private String failedUrl;
     private View splash;
     private LinearLayout bar;
-    private ObjectAnimator floating;
     private long splashStart;
 
     @Override
@@ -67,7 +65,8 @@ public class MainActivity extends Activity {
         splash = findViewById(R.id.splash);
         animateSplash();
         splashStart = SystemClock.uptimeMillis();
-        getWindow().setStatusBarColor(0xFF00532A);
+        getWindow().setStatusBarColor(0xFF0A4A33);
+        splash.setBackground(new SplashBackground());
         splash.postDelayed(this::hideSplash, 8000);
         setupWeb();
         web.addJavascriptInterface(new Object() {
@@ -128,7 +127,13 @@ public class MainActivity extends Activity {
         }, "AndroidApp");
         buildBar();
         font(R.id.slogan, "amiri.ttf");
-        for (int id : new int[]{R.id.founded, R.id.developer, R.id.name}) font(id, "tajawal.ttf");
+        TextView version = findViewById(R.id.version);
+        try {
+            version.setText("الإصدار \u200E" + getPackageManager().getPackageInfo(getPackageName(), 0).versionName);
+        } catch (Exception e) {
+            version.setVisibility(View.GONE);
+        }
+        for (int id : new int[]{R.id.founded, R.id.developer, R.id.name, R.id.version}) font(id, "tajawal.ttf");
 
         findViewById(R.id.retry).setOnClickListener(v -> open(failedUrl != null ? failedUrl : HOME));
 
@@ -148,8 +153,6 @@ public class MainActivity extends Activity {
     private static final String[] LABELS = {"الرئيسية", "الأقسام", "البحث", "السلة", "تواصل"};
     private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_cats,
         R.drawable.ic_search, R.drawable.ic_cart, R.drawable.ic_contact};
-    private static final int[] ICONS_ON = {R.drawable.ic_home_on, R.drawable.ic_cats_on,
-        R.drawable.ic_search_on, R.drawable.ic_cart_on, R.drawable.ic_contact_on};
     private final ImageView[] icons = new ImageView[5];
     private final TextView[] labels = new TextView[5];
     private TextView badge;
@@ -162,29 +165,16 @@ public class MainActivity extends Activity {
 
     private void buildBar() {
         bar = findViewById(R.id.bar);
-        bar.setBackground(new BarBackground(getResources().getDisplayMetrics().density,
-            getColor(R.color.royal), GOLD));
         Typeface face = Typeface.createFromAsset(getAssets(), "tajawal.ttf");
         for (int i = 0; i < TABS.length; i++) {
             String tab = TABS[i];
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            item.setPadding(0, 0, 0, dp(7));
-            boolean search = tab.equals("search");
+            item.setGravity(Gravity.CENTER);
             FrameLayout holder = new FrameLayout(this);
             ImageView icon = new ImageView(this);
-            int size = search ? 52 : 34;
-            int inner = dp(search ? 11 : 3);
-            icon.setPadding(inner, inner, inner, inner);
-            if (search) {
-                GradientDrawable coin = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xFFF5D590, 0xFFC8913A});
-                coin.setShape(GradientDrawable.OVAL);
-                icon.setBackground(coin);
-                icon.setElevation(dp(4));
-            }
-            holder.addView(icon, new FrameLayout.LayoutParams(dp(size), dp(size), Gravity.CENTER));
+            icon.setPadding(dp(11), dp(11), dp(11), dp(11));
+            holder.addView(icon, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER));
             if (tab.equals("cart")) {
                 badge = new TextView(this);
                 badge.setTextSize(10);
@@ -204,13 +194,13 @@ public class MainActivity extends Activity {
                 at.leftMargin = dp(26);
                 holder.addView(badge, at);
             }
-            item.addView(holder, new LinearLayout.LayoutParams(dp(68), dp(size)));
+            item.addView(holder, new LinearLayout.LayoutParams(dp(68), dp(44)));
             TextView label = new TextView(this);
             label.setText(LABELS[i]);
             label.setTextSize(11.5f);
             label.setGravity(Gravity.CENTER);
             label.setIncludeFontPadding(false);
-            label.setPadding(0, dp(3), 0, 0);
+            label.setPadding(0, dp(1), 0, 0);
             item.addView(label);
             icons[i] = icon;
             labels[i] = label;
@@ -258,34 +248,25 @@ public class MainActivity extends Activity {
         for (int i = 0; i < TABS.length; i++) {
             boolean on = TABS[i].equals(tab);
             ImageView icon = icons[i];
-            icon.setImageResource(on && i != 2 ? ICONS_ON[i] : ICONS[i]);
-            icon.setColorFilter(i == 2 ? 0xFF06331F : on ? GOLD : CREAM);
+            boolean star = on || i == 2;
+            icon.setImageResource(ICONS[i]);
+            icon.setBackground(star ? new StarDrawable() : null);
+            icon.setColorFilter(star ? 0xFF06331F : CREAM);
             labels[i].setTextColor(on ? GOLD : CREAM);
         }
     }
 
     private void animateSplash() {
-        View logo = findViewById(R.id.logo), book = findViewById(R.id.book),
-            slogan = findViewById(R.id.slogan);
+        View logo = findViewById(R.id.logo), slogan = findViewById(R.id.slogan);
         logo.setAlpha(0f);
         logo.setScaleX(0.8f);
         logo.setScaleY(0.8f);
         logo.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(900)
             .setInterpolator(new DecelerateInterpolator());
-        book.setAlpha(0f);
-        book.setTranslationY(dp(30));
-        book.animate().alpha(1f).translationY(0).setStartDelay(400).setDuration(700)
-            .withEndAction(() -> {
-                ObjectAnimator a = ObjectAnimator.ofFloat(book, View.TRANSLATION_Y, 0, -dp(7));
-                a.setDuration(900);
-                a.setRepeatCount(ValueAnimator.INFINITE);
-                a.setRepeatMode(ValueAnimator.REVERSE);
-                a.start();
-                floating = a;
-            });
         slogan.setAlpha(0f);
         slogan.setTranslationY(dp(14));
-        slogan.animate().alpha(1f).translationY(0).setStartDelay(900).setDuration(700);
+        slogan.animate().alpha(1f).translationY(0).setStartDelay(500).setDuration(700);
+        ObjectAnimator.ofInt(findViewById(R.id.load), "progress", 0, 100).setDuration(2800).start();
     }
 
     private void font(int id, String file) {
@@ -311,7 +292,6 @@ public class MainActivity extends Activity {
         splash = null;
         s.animate().alpha(0f).setDuration(350).withEndAction(() -> {
             s.setVisibility(View.GONE);
-            if (floating != null) floating.cancel();
             getWindow().setStatusBarColor(getColor(R.color.brand));
             Updater.check(this, false);
         });
@@ -354,7 +334,9 @@ public class MainActivity extends Activity {
             View nav = findViewById(R.id.bar);
             nav.setVisibility(typing ? View.GONE : View.VISIBLE);
             nav.setPadding(0, 0, 0, typing ? 0 : bottom);
-            nav.getLayoutParams().height = dp(84) + (typing ? 0 : bottom);
+            nav.getLayoutParams().height = dp(72) + (typing ? 0 : bottom);
+            View foot = findViewById(R.id.foot);
+            if (foot != null) foot.setPadding(0, 0, 0, bottom);
             nav.requestLayout();
             return in;
         });

@@ -51,38 +51,30 @@
     h.parentNode.insertBefore(up, h);
   }
 
-  // اختيار طريقة البحث
+  // اختيار طريقة البحث: فقاعة صغيرة فوق زر البحث
   var find = document.createElement('div');
-  find.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(3,32,21,.55);display:none;align-items:flex-end;direction:rtl;pointer-events:auto';
-  find.innerHTML = '<style>@keyframes daUp{from{transform:translateY(40px);opacity:0}}@keyframes daRing{from{transform:scale(1);opacity:.7}to{transform:scale(1.55);opacity:0}}</style>' +
-    '<div style="width:100%;background:linear-gradient(#0F5A3F,#06331F);border-top:2px solid #E0AE58;border-radius:30px 30px 0 0;padding:12px 20px 26px;text-align:center;color:#F7F3E8;animation:daUp .28s ease-out">' +
-    '<div style="width:44px;height:4px;border-radius:2px;background:rgba(224,174,88,.6);margin:0 auto 16px"></div>' +
-    '<div style="font-size:19px;font-weight:700">ابحث في دار الآثار</div>' +
-    '<div style="font-size:13px;color:#E9DFC4;margin-top:4px">عن كتاب أو مؤلف أو دار نشر</div></div>';
-  var card = find.lastChild;
-  function svg(d, size) {
-    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+  find.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(3,32,21,.4);display:none;align-items:flex-end;justify-content:center;padding-bottom:16px;direction:rtl;pointer-events:auto';
+  find.innerHTML = '<style>@keyframes daPop{from{transform:translateY(14px) scale(.9);opacity:0}}</style>' +
+    '<div style="position:relative;display:flex;align-items:center;gap:8px;padding:7px 9px;background:#06331F;border:1.5px solid #E0AE58;border-radius:40px;box-shadow:0 10px 24px rgba(0,0,0,.35);animation:daPop .18s ease-out;white-space:nowrap">' +
+    '<span style="position:absolute;bottom:-8px;left:50%;width:13px;height:13px;margin-left:-7px;background:#06331F;border:solid #E0AE58;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)"></span></div>';
+  var bubble = find.lastChild;
+  function svg(d) {
+    return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
   }
   function option(cls, css, html, run) {
     var b = document.createElement('button');
     b.type = 'button';
     b.className = cls;
-    b.style.cssText = 'font-family:inherit;cursor:pointer;' + css;
+    b.style.cssText = 'display:flex;align-items:center;gap:7px;border:0;border-radius:30px;padding:11px 18px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;' + css;
     b.innerHTML = html;
     b.onclick = function () { find.style.display = 'none'; closed(); run(); };
-    card.appendChild(b);
+    bubble.appendChild(b);
   }
-  option('da-voice', 'display:block;margin:26px auto 22px;background:none;border:0;color:#F7F3E8;padding:0',
-    '<span style="position:relative;display:block;width:96px;height:96px;margin:0 auto">' +
-    '<span style="position:absolute;inset:0;border-radius:50%;border:2px solid #E0AE58;animation:daRing 1.6s ease-out infinite"></span>' +
-    '<span style="position:relative;display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:50%;background:linear-gradient(140deg,#F5D590,#C8913A);color:#06331F;box-shadow:0 10px 24px rgba(0,0,0,.35)">' +
-    svg('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.500 21h7', 44) + '</span></span>' +
-    '<span style="display:block;font-size:17px;font-weight:700;margin-top:14px">بحث بالصوت</span>' +
-    '<span style="display:block;font-size:12.5px;color:#E9DFC4;margin-top:2px">اضغط وقل اسم الكتاب</span>',
+  option('da-voice', 'background:#E0AE58;color:#06331F',
+    svg('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7') + 'بالصوت',
     function () { window.AndroidApp.voice(); });
-  option('da-type', 'display:flex;align-items:center;gap:12px;width:100%;background:#F7F3E8;color:#0A4A33;border:1.5px solid #E0AE58;border-radius:18px;padding:15px 18px;text-align:right',
-    svg('M3 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M15.500 16L21 21', 24) +
-    '<span style="flex:1;font-size:15px;font-weight:700">بحث بالكتابة</span><span style="font-size:12px;color:#8a7650">اكتب هنا…</span>',
+  option('da-type', 'background:none;color:#F7F3E8',
+    svg('M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8') + 'بالكتابة',
     function () { window.daTap('type'); });
   find.onclick = function (e) { if (e.target === find) { find.style.display = 'none'; closed(); } };
 
